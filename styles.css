@@ -538,6 +538,10 @@ body {
   transition: all 0.15s ease;
 }
 
+.btn:active {
+  transform: scale(0.98);
+}
+
 .filter-pill:hover {
   border-color: var(--border-strong);
   color: var(--text);
@@ -736,6 +740,10 @@ select:focus {
   transition: all 0.15s ease;
 }
 
+.btn:active {
+  transform: scale(0.98);
+}
+
 .btn-sm {
   padding: 0.36rem 0.78rem;
   font-size: 0.78rem;
@@ -756,13 +764,13 @@ select:focus {
 }
 
 .btn-gold-soft {
-  background: var(--gold-soft);
-  color: var(--gold);
-  border-color: rgba(234, 179, 8, 0.3);
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .btn-gold-soft:hover {
-  background: rgba(234, 179, 8, 0.22);
+  background: rgba(16, 185, 129, 0.22);
 }
 
 .btn-outline {
