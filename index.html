@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudySprint — Smart Study Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="nav-shell">
+    <header class="floating-nav">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </span>
+        <span class="brand-name">Study<em class="serif-accent">Sprint</em></span>
+      </div>
+
+      <div class="nav-actions">
+        <div class="goal-control">
+          <div class="goal-pill" title="Weekly study goal in hours">
+            <span class="goal-label">Goal</span>
+            <button type="button" id="goal-dec-btn" class="stepper-btn" aria-label="Decrease weekly goal">−</button>
+            <input
+              type="number"
+              id="weekly-goal-input"
+              min="0.5"
+              max="168"
+              step="0.5"
+              aria-label="Weekly study hours goal"
+            />
+            <span class="goal-unit">h</span>
+            <button type="button" id="goal-inc-btn" class="stepper-btn" aria-label="Increase weekly goal">+</button>
+          </div>
+          <p id="goal-error" class="inline-error goal-error" role="alert" aria-live="polite"></p>
+        </div>
+
+        <button type="button" id="open-log-modal-btn" class="btn btn-cta">
+          + Log Session
+        </button>
+
+        <div class="menu-dropdown-wrap">
+          <button type="button" id="settings-menu-btn" class="btn btn-outline btn-sm" aria-haspopup="true" aria-expanded="false">
+            Manage Data
+          </button>
+          <div id="settings-menu" class="dropdown-menu hidden" role="menu">
+            <button type="button" id="reset-sample-btn" class="dropdown-item" role="menuitem">
+              Reset Sample Data
+            </button>
+            <button type="button" id="clear-all-btn" class="dropdown-item dropdown-item-danger" role="menuitem">
+              Clear All Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <main class="container main-content">
+    <!-- F6: Minimal Insight Strip -->
+    <section class="insight-strip" aria-label="Smart Insights">
+      <div id="smart-alerts-container" class="insight-grid"></div>
+    </section>
+
+    <!-- F5: 3 Clean KPI Cards -->
+    <section class="kpi-grid" aria-label="Study Metrics">
+      <article class="card kpi-card">
+        <span class="kpi-label">Last 7 Days</span>
+        <strong class="kpi-value mono" id="stat-7day-hours">0h 0m</strong>
+        <span class="kpi-sub mono" id="stat-7day-sessions">0 sessions</span>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-row-top">
+          <span class="kpi-label">Weekly Goal</span>
+          <span class="kpi-pct mono" id="stat-goal-percent">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goal-progress-bar-wrap">
+          <div class="progress-fill" id="goal-progress-fill"></div>
+        </div>
+        <span class="kpi-sub mono" id="stat-goal-detail">0.0 / 10.0 hrs</span>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Focus Priority</span>
+        <strong class="kpi-value kpi-value-serif" id="stat-weakest-subject">—</strong>
+        <div class="kpi-footer">
+          <span class="kpi-sub" id="stat-weakest-detail">Log a session to see confidence</span>
+          <button type="button" id="revise-weakest-btn" class="btn btn-gold-soft btn-xs hidden">
+            Log Revision
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- F5: Single Clean Visualization Card -->
+    <section class="card chart-card" aria-label="Study Time by Subject">
+      <div class="card-header">
+        <div>
+          <h2>Study Time by <em class="serif-accent">Subject</em></h2>
+          <p class="card-subtitle">7-day distribution</p>
+        </div>
+        <span class="mono-badge" id="chart-total-badge">0 min</span>
+      </div>
+      <div id="subject-chart" class="subject-breakdown" aria-live="polite"></div>
+    </section>
+
+    <!-- F2, F3, F4: Study History & Filters -->
+    <section class="card history-section" aria-label="Saved Study History">
+      <div class="card-header">
+        <div>
+          <h2>Study <em class="serif-accent">History</em></h2>
+          <p class="card-subtitle">Sorted newest first</p>
+        </div>
+        <span class="mono-badge" id="history-count-badge">0 sessions</span>
+      </div>
+
+      <div class="filters-stack">
+        <div class="filters-top-row">
+          <div class="filter-search">
+            <label for="filter-search" class="sr-only">Search sessions</label>
+            <input
+              type="search"
+              id="filter-search"
+              placeholder="Search subject, date, or confidence..."
+            />
+          </div>
+
+          <div class="filter-dates">
+            <label for="filter-start-date" class="sr-only">Start date</label>
+            <input type="date" id="filter-start-date" aria-label="Start date" />
+            <span class="date-sep" aria-hidden="true">→</span>
+            <label for="filter-end-date" class="sr-only">End date</label>
+            <input type="date" id="filter-end-date" aria-label="End date" />
+          </div>
+
+          <button type="button" id="clear-filters-btn" class="btn btn-outline btn-sm">
+            Clear
+          </button>
+        </div>
+
+        <div id="subject-filter-pills" class="subject-pills-row" role="group" aria-label="Filter by subject"></div>
+      </div>
+
+      <div id="history-list" class="history-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- F1 & F3: Log / Edit Study Session Modal -->
+  <div id="session-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="form-title">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="form-title">Log Study Session</h2>
+        <button type="button" id="close-modal-btn" class="btn btn-outline btn-xs" aria-label="Close modal">
+          ✕
+        </button>
+      </div>
+
+      <form id="study-form" novalidate>
+        <input type="hidden" id="editing-id" value="" />
+
+        <div class="form-group">
+          <label for="entry-date">Date</label>
+          <input type="date" id="entry-date" required />
+          <p class="inline-error" id="error-date" role="alert"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="entry-subject">Subject</label>
+          <input
+            type="text"
+            id="entry-subject"
+            list="subject-suggestions"
+            placeholder="e.g., Maths, Science, History"
+            autocomplete="off"
+            required
+          />
+          <datalist id="subject-suggestions">
+            <option value="Maths"></option>
+            <option value="Science"></option>
+            <option value="English"></option>
+            <option value="History"></option>
+            <option value="Computer Science"></option>
+          </datalist>
+          <p class="inline-error" id="error-subject" role="alert"></p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="entry-minutes">Duration (minutes)</label>
+            <input
+              type="number"
+              id="entry-minutes"
+              min="1"
+              step="1"
+              placeholder="e.g., 45"
+              required
+            />
+            <p class="inline-error" id="error-minutes" role="alert"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="entry-confidence">Confidence (1–5)</label>
+            <select id="entry-confidence" required>
+              <option value="">Select...</option>
+              <option value="1">1 — Struggling</option>
+              <option value="2">2 — Needs work</option>
+              <option value="3">3 — Okay</option>
+              <option value="4">4 — Confident</option>
+              <option value="5">5 — Mastered</option>
+            </select>
+            <p class="inline-error" id="error-confidence" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-edit-btn" class="btn btn-outline">
+            Cancel
+          </button>
+          <button type="submit" id="submit-btn" class="btn btn-cta">
+            Add Study Session
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>StudySprint &bull; Offline-first in your browser via <code>localStorage</code></p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
