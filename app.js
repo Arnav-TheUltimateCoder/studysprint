@@ -214,11 +214,19 @@
   }
 
   function saveEntries() {
-    localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+    try {
+      localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+    } catch {
+      // Ignore quota or storage-disabled errors gracefully
+    }
   }
 
   function saveGoal() {
-    localStorage.setItem(STORAGE_KEYS.GOAL, String(state.weeklyGoalHours));
+    try {
+      localStorage.setItem(STORAGE_KEYS.GOAL, String(state.weeklyGoalHours));
+    } catch {
+      // Ignore quota or storage-disabled errors gracefully
+    }
   }
 
   // --- Derived Calculations (Pure, Non-Mutating) ---
@@ -237,10 +245,16 @@
 
   function getFilteredEntries(entries, filters) {
     const query = filters.search.trim().toLowerCase();
+    let start = filters.startDate;
+    let end = filters.endDate;
+    if (start && end && start > end) {
+      [start, end] = [end, start];
+    }
+
     return entries.filter((entry) => {
       if (filters.subject && entry.subject !== filters.subject) return false;
-      if (filters.startDate && entry.date < filters.startDate) return false;
-      if (filters.endDate && entry.date > filters.endDate) return false;
+      if (start && entry.date < start) return false;
+      if (end && entry.date > end) return false;
       if (query) {
         const haystack = `${entry.subject} ${entry.date} confidence ${entry.confidence}`.toLowerCase();
         if (!haystack.includes(query)) return false;
@@ -665,13 +679,13 @@
       valid = false;
     }
 
-    if (!minutesRaw || !Number.isFinite(minutesVal) || minutesVal <= 0) {
-      els.errorMinutes.textContent = "Enter a positive number of minutes (> 0).";
+    if (!/^\d+$/.test(minutesRaw) || !Number.isSafeInteger(minutesVal) || minutesVal <= 0) {
+      els.errorMinutes.textContent = "Enter a positive whole number of minutes (> 0).";
       els.entryMinutes.classList.add("input-invalid");
       valid = false;
     }
 
-    if (!confRaw || !Number.isInteger(confVal) || confVal < 1 || confVal > 5) {
+    if (!/^[1-5]$/.test(confRaw) || !Number.isInteger(confVal)) {
       els.errorConfidence.textContent = "Select a confidence rating from 1 to 5.";
       els.entryConfidence.classList.add("input-invalid");
       valid = false;
