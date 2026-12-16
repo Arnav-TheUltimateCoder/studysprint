@@ -796,6 +796,46 @@ select:focus {
 }
 
 /* Footer */
+.optional-tag {
+  font-weight: 400;
+  color: var(--text-dim);
+  font-size: 0.74rem;
+}
+
+.history-notes {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+/* Focus Timer Modal */
+.timer-modal-card {
+  text-align: center;
+}
+
+.timer-presets {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+}
+
+.timer-display {
+  font-size: 3.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin: 0.5rem 0 1.5rem;
+}
+
+.timer-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
 .app-footer {
   border-top: 1px solid var(--border);
   padding: 1.25rem 0;

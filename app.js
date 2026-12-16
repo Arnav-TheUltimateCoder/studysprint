@@ -139,13 +139,16 @@
     goalError: document.getElementById("goal-error"),
 
     openLogModalBtn: document.getElementById("open-log-modal-btn"),
+    openTimerBtn: document.getElementById("open-timer-btn"),
     settingsMenuBtn: document.getElementById("settings-menu-btn"),
     settingsMenu: document.getElementById("settings-menu"),
+    exportJsonBtn: document.getElementById("export-json-btn"),
     resetSampleBtn: document.getElementById("reset-sample-btn"),
     clearAllBtn: document.getElementById("clear-all-btn"),
 
     alertsContainer: document.getElementById("smart-alerts-container"),
 
+    statStreak: document.getElementById("stat-streak"),
     stat7DayHours: document.getElementById("stat-7day-hours"),
     stat7DaySessions: document.getElementById("stat-7day-sessions"),
     statGoalPercent: document.getElementById("stat-goal-percent"),
@@ -168,6 +171,7 @@
     entrySubject: document.getElementById("entry-subject"),
     entryMinutes: document.getElementById("entry-minutes"),
     entryConfidence: document.getElementById("entry-confidence"),
+    entryNotes: document.getElementById("entry-notes"),
     submitBtn: document.getElementById("submit-btn"),
     errorDate: document.getElementById("error-date"),
     errorSubject: document.getElementById("error-subject"),
@@ -180,7 +184,14 @@
     filterEndDate: document.getElementById("filter-end-date"),
     clearFiltersBtn: document.getElementById("clear-filters-btn"),
     historyCountBadge: document.getElementById("history-count-badge"),
-    historyList: document.getElementById("history-list")
+    historyList: document.getElementById("history-list"),
+
+    timerModal: document.getElementById("timer-modal"),
+    closeTimerBtn: document.getElementById("close-timer-btn"),
+    timerDisplay: document.getElementById("timer-display"),
+    timerStartBtn: document.getElementById("timer-start-btn"),
+    timerResetBtn: document.getElementById("timer-reset-btn"),
+    timerLogBtn: document.getElementById("timer-log-btn")
   };
 
   // --- Persistence ---
@@ -256,7 +267,7 @@
       if (start && entry.date < start) return false;
       if (end && entry.date > end) return false;
       if (query) {
-        const haystack = `${entry.subject} ${entry.date} confidence ${entry.confidence}`.toLowerCase();
+        const haystack = `${entry.subject} ${entry.date} ${entry.notes || ""} confidence ${entry.confidence}`.toLowerCase();
         if (!haystack.includes(query)) return false;
       }
       return true;
@@ -333,8 +344,26 @@
     return floored;
   }
 
+  function computeStreakDays(entries) {
+    if (entries.length === 0) return 0;
+    const dateSet = new Set(entries.map((e) => e.date));
+    const today = getTodayISO();
+    let cursor = dateSet.has(today) ? today : shiftDaysISO(today, -1);
+    if (!dateSet.has(cursor)) return 0;
+
+    let streak = 0;
+    while (dateSet.has(cursor)) {
+      streak += 1;
+      cursor = shiftDaysISO(cursor, -1);
+    }
+    return streak;
+  }
+
   // --- Rendering ---
   function renderDashboard(last7Days, allEntries) {
+    const streak = computeStreakDays(allEntries);
+    els.statStreak.textContent = `${streak}d streak`;
+
     const totalMinutes7d = last7Days.reduce((sum, e) => sum + e.minutes, 0);
     const totalHours7d = totalMinutes7d / 60;
     const goalHours = state.weeklyGoalHours;
@@ -566,6 +595,10 @@
       }
       dotsHtml += "</span>";
 
+      const notesHtml = entry.notes
+        ? `<div class="history-notes">${escapeHtml(entry.notes)}</div>`
+        : "";
+
       const main = document.createElement("div");
       main.className = "history-main";
       main.innerHTML = `
@@ -576,6 +609,7 @@
           </span>
           ${dotsHtml}
         </div>
+        ${notesHtml}
         <div class="history-meta mono">
           <span>${escapeHtml(entry.date)}</span>
           <span>${entry.minutes} min</span>
@@ -697,7 +731,8 @@
       date: dateVal,
       subject: subjectVal,
       minutes: Math.round(minutesVal),
-      confidence: confVal
+      confidence: confVal,
+      notes: els.entryNotes.value.trim()
     };
   }
 
@@ -721,6 +756,7 @@
     els.entrySubject.value = entry.subject;
     els.entryMinutes.value = String(entry.minutes);
     els.entryConfidence.value = String(entry.confidence);
+    els.entryNotes.value = entry.notes || "";
 
     els.formTitle.textContent = "Edit Study Session";
     els.submitBtn.textContent = "Save Changes";
@@ -842,6 +878,113 @@
     state.entries = [];
     els.settingsMenu.classList.add("hidden");
     updateApp({ persistEntries: true });
+  });
+
+  // Export JSON Backup
+  els.exportJsonBtn.addEventListener("click", () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      weeklyGoalHours: state.weeklyGoalHours,
+      entries: state.entries
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `studysprint-backup-${getTodayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    els.settingsMenu.classList.add("hidden");
+  });
+
+  // Focus Timer
+  const timerState = {
+    mode: "pomodoro25",
+    seconds: 25 * 60,
+    elapsedSeconds: 0,
+    intervalId: null
+  };
+
+  function formatTimer(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function renderTimerDisplay() {
+    els.timerDisplay.textContent = formatTimer(timerState.seconds);
+  }
+
+  function stopTimerInterval() {
+    if (timerState.intervalId !== null) {
+      clearInterval(timerState.intervalId);
+      timerState.intervalId = null;
+    }
+    els.timerStartBtn.textContent = "Start";
+  }
+
+  function setTimerMode(mode) {
+    stopTimerInterval();
+    timerState.mode = mode;
+    timerState.elapsedSeconds = 0;
+    if (mode === "pomodoro25") timerState.seconds = 25 * 60;
+    else if (mode === "pomodoro45") timerState.seconds = 45 * 60;
+    else timerState.seconds = 0;
+
+    document.querySelectorAll("[data-timer-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.timerMode === mode);
+    });
+    renderTimerDisplay();
+  }
+
+  els.openTimerBtn.addEventListener("click", () => {
+    els.timerModal.classList.remove("hidden");
+  });
+
+  els.closeTimerBtn.addEventListener("click", () => {
+    els.timerModal.classList.add("hidden");
+  });
+
+  els.timerModal.addEventListener("click", (e) => {
+    if (e.target === els.timerModal) els.timerModal.classList.add("hidden");
+  });
+
+  document.querySelectorAll("[data-timer-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setTimerMode(btn.dataset.timerMode));
+  });
+
+  els.timerStartBtn.addEventListener("click", () => {
+    if (timerState.intervalId !== null) {
+      stopTimerInterval();
+      return;
+    }
+    els.timerStartBtn.textContent = "Pause";
+    timerState.intervalId = setInterval(() => {
+      timerState.elapsedSeconds += 1;
+      if (timerState.mode === "stopwatch") {
+        timerState.seconds += 1;
+      } else {
+        timerState.seconds = Math.max(0, timerState.seconds - 1);
+        if (timerState.seconds === 0) {
+          stopTimerInterval();
+        }
+      }
+      renderTimerDisplay();
+    }, 1000);
+  });
+
+  els.timerResetBtn.addEventListener("click", () => {
+    setTimerMode(timerState.mode);
+  });
+
+  els.timerLogBtn.addEventListener("click", () => {
+    stopTimerInterval();
+    const mins = Math.max(1, Math.round(timerState.elapsedSeconds / 60));
+    els.timerModal.classList.add("hidden");
+    resetForm();
+    els.entryMinutes.value = String(mins);
+    openModal();
+    els.entrySubject.focus();
   });
 
   // Filters (F4)

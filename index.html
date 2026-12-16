@@ -43,6 +43,10 @@
           <p id="goal-error" class="inline-error goal-error" role="alert" aria-live="polite"></p>
         </div>
 
+        <button type="button" id="open-timer-btn" class="btn btn-outline btn-sm" title="Open Focus Timer">
+          ⏱ Timer
+        </button>
+
         <button type="button" id="open-log-modal-btn" class="btn btn-cta">
           + Log Session
         </button>
@@ -52,6 +56,9 @@
             Manage Data
           </button>
           <div id="settings-menu" class="dropdown-menu hidden" role="menu">
+            <button type="button" id="export-json-btn" class="dropdown-item" role="menuitem">
+              Export JSON Backup
+            </button>
             <button type="button" id="reset-sample-btn" class="dropdown-item" role="menuitem">
               Reset Sample Data
             </button>
@@ -73,7 +80,10 @@
     <!-- F5: 3 Clean KPI Cards -->
     <section class="kpi-grid" aria-label="Study Metrics">
       <article class="card kpi-card">
-        <span class="kpi-label">Last 7 Days</span>
+        <div class="kpi-row-top">
+          <span class="kpi-label">Last 7 Days</span>
+          <span class="mono-badge" id="stat-streak">0d streak</span>
+        </div>
         <strong class="kpi-value mono" id="stat-7day-hours">0h 0m</strong>
         <span class="kpi-sub mono" id="stat-7day-sessions">0 sessions</span>
       </article>
@@ -221,6 +231,16 @@
           </div>
         </div>
 
+        <div class="form-group">
+          <label for="entry-notes">Topic / Notes <span class="optional-tag">(optional)</span></label>
+          <input
+            type="text"
+            id="entry-notes"
+            maxlength="120"
+            placeholder="e.g., Quadratic equations, Chapter 4..."
+          />
+        </div>
+
         <div class="modal-actions">
           <button type="button" id="cancel-edit-btn" class="btn btn-outline">
             Cancel
@@ -230,6 +250,32 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Focus Timer Modal -->
+  <div id="timer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timer-title">
+    <div class="modal-card timer-modal-card">
+      <div class="card-header">
+        <h2 id="timer-title">Focus <em class="serif-accent">Timer</em></h2>
+        <button type="button" id="close-timer-btn" class="btn btn-outline btn-xs" aria-label="Close timer">
+          ✕
+        </button>
+      </div>
+
+      <div class="timer-presets" role="group" aria-label="Timer presets">
+        <button type="button" class="filter-pill active" data-timer-mode="pomodoro25">25m Focus</button>
+        <button type="button" class="filter-pill" data-timer-mode="pomodoro45">45m Deep</button>
+        <button type="button" class="filter-pill" data-timer-mode="stopwatch">Stopwatch</button>
+      </div>
+
+      <div class="timer-display mono" id="timer-display">25:00</div>
+
+      <div class="timer-controls">
+        <button type="button" id="timer-start-btn" class="btn btn-cta">Start</button>
+        <button type="button" id="timer-reset-btn" class="btn btn-outline">Reset</button>
+        <button type="button" id="timer-log-btn" class="btn btn-gold-soft">Log Session</button>
+      </div>
     </div>
   </div>
 
